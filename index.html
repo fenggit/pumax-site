@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pumax — 快得不像编辑器，美得不像工具。</title>
+<meta name="description" content="Pumax 是一个一秒启动的本地文件阅读器：代码、文档、配置、diff、图片，一个干净的窗口全部看清。不含 AI，无需登录，默认离线。">
+<meta name="theme-color" content="#F6F5F1">
+<link rel="icon" href="assets/favicon.ico" sizes="32x32">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fenggit.github.io/pumax-site/">
+<link rel="canonical" href="https://fenggit.github.io/pumax-site/">
+<meta property="og:title" content="Pumax — 快得不像编辑器，美得不像工具。">
+<meta property="og:description" content="一秒启动的本地文件阅读器。代码、文档、配置、diff、图片，一个窗口全部看清。">
+<meta property="og:image" content="https://fenggit.github.io/pumax-site/assets/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('has-js');</script>
+<style>
+/* ── Tokens ────────────────────────────────────────────────── */
+:root{
+  --paper:#F6F5F1;
+  --surface:#FFFFFF;
+  --surface-2:#FAF9F6;
+  --ink:#14161A;
+  --ink-2:#4C5158;
+  --ink-3:#6B7078;
+  --line:rgba(20,22,26,.10);
+  --line-soft:rgba(20,22,26,.055);
+  --brand:#F98A22;
+  --brand-ink:#9A5B1F;
+  --brand-soft:rgba(249,138,34,.12);
+  --dark:#0B0C0E;
+  --dark-2:#131417;
+  --on-dark:#E9E7DF;
+  --on-dark-2:#A0A5AC;
+  --on-dark-3:#979CA3;
+  --line-dark:rgba(233,231,223,.13);
+  --shadow-win:0 40px 80px -24px rgba(20,22,26,.32), 0 4px 14px rgba(20,22,26,.06);
+  --ease:cubic-bezier(.16,1,.3,1);
+  --wrap:1160px;
+  --pad:32px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  font-feature-settings:"kern" 1;
+}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+::selection{background:var(--brand-soft);color:var(--ink)}
+:where(a,button,[tabindex]):focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:-9999px;top:0;padding:10px 14px;background:var(--ink);color:#fff;z-index:999}
+.skip:focus{left:12px;top:12px}
+
+/* ── Nav ───────────────────────────────────────────────────── */
+.nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(246,245,241,.78);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid transparent;
+  transition:border-color .3s ease,background-color .3s ease;
+}
+.nav.is-scrolled{border-bottom-color:var(--line);background:rgba(246,245,241,.9)}
+.nav-inner{
+  max-width:var(--wrap);margin:0 auto;padding:0 var(--pad);
+  height:56px;display:flex;align-items:center;gap:32px;
+}
+.brand{display:flex;align-items:center;flex:none;margin-right:auto}
+.brand img{height:23px;width:auto}
+.nav-links{display:flex;align-items:center;gap:30px;font-size:13.5px;color:var(--ink-2)}
+.nav-links a{transition:color .18s ease}
+.nav-links a:hover{color:var(--ink)}
+.nav-gh{
+  display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-2);
+  transition:color .18s ease;
+}
+.nav-gh:hover{color:var(--ink)}
+.nav-gh svg{width:15px;height:15px;fill:currentColor}
+
+/* ── Hero ──────────────────────────────────────────────────── */
+.hero{padding:112px 0 0;text-align:center}
+.hero .wrap{padding-bottom:0}
+.chip{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px 5px 10px;border:1px solid var(--line);border-radius:999px;
+  background:rgba(255,255,255,.62);
+  font-size:12.5px;color:var(--ink-2);letter-spacing:.01em;
+}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--brand);flex:none}
+h1{
+  margin:30px auto 0;max-width:960px;
+  font-size:clamp(42px,6.2vw,82px);
+  line-height:1.07;letter-spacing:-.032em;font-weight:600;
+}
+h1 .line{display:block}
+.hero-sub{
+  margin:26px auto 0;max-width:660px;
+  font-size:clamp(16.5px,1.5vw,20px);line-height:1.65;color:var(--ink-2);
+}
+.hero-cta{margin:38px auto 0;display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:48px;padding:0 26px;border-radius:999px;
+  font-size:15px;font-weight:500;letter-spacing:-.005em;
+  transition:transform .22s var(--ease),background-color .22s ease,color .22s ease,border-color .22s ease;
+}
+.btn-solid{background:var(--ink);color:#fff}
+.btn-solid:hover{background:#000;transform:translateY(-1px)}
+.btn-solid:active{transform:translateY(0)}
+.btn-link{color:var(--brand-ink);font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.btn-link span{transition:transform .22s var(--ease)}
+.btn-link:hover span{transform:translateX(3px)}
+.hero-meta{margin:16px 0 0;font-size:12.5px;color:var(--ink-3);letter-spacing:.02em}
+.hero-figure{
+  max-width:1080px;margin:72px auto 0;border-radius:14px;overflow:hidden;
+  background:var(--surface);box-shadow:var(--shadow-win);
+}
+.hero-figure img{width:100%;height:auto}
+
+/* ── Section shell ─────────────────────────────────────────── */
+.section{padding:132px 0}
+#speed,#views,#review,#quiet,#download{scroll-margin-top:56px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad)}
+.kicker{
+  display:block;font-size:12.5px;font-weight:600;letter-spacing:.14em;
+  color:var(--brand-ink);text-transform:uppercase;
+}
+h2{
+  margin:16px 0 0;font-size:clamp(30px,3.6vw,50px);
+  line-height:1.14;letter-spacing:-.028em;font-weight:600;
+}
+.lead{margin:20px 0 0;max-width:660px;font-size:clamp(16px,1.35vw,18px);line-height:1.72;color:var(--ink-2)}
+.lead em{font-style:normal;color:var(--ink)}
+
+/* ── Stats ─────────────────────────────────────────────────── */
+.stats{margin-top:72px;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.stat{padding:34px 26px 0 0}
+.stat+.stat{border-left:1px solid var(--line-soft);padding-left:34px}
+.stat-num{
+  display:flex;align-items:baseline;gap:2px;
+  font-size:clamp(40px,4.8vw,66px);line-height:1;font-weight:600;
+  letter-spacing:-.045em;font-variant-numeric:tabular-nums;
+}
+.stat-num small{font-size:.34em;font-weight:500;letter-spacing:0;color:var(--ink-2);margin-left:3px}
+.stat-label{margin-top:14px;font-size:13px;line-height:1.55;color:var(--ink-3)}
+.footnote{margin-top:28px;font-size:12px;line-height:1.6;color:var(--ink-3)}
+
+/* ── Views gallery ─────────────────────────────────────────── */
+.views-grid{display:grid;grid-template-columns:312px minmax(0,1fr);gap:56px;margin-top:64px;align-items:start}
+.tabs{display:flex;flex-direction:column}
+.tab{
+  display:block;width:100%;text-align:left;padding:15px 0;
+  border-top:1px solid var(--line-soft);
+}
+.tab:last-of-type{border-bottom:1px solid var(--line-soft)}
+.tab-head{display:flex;align-items:baseline;gap:12px}
+.tab-num{font-size:11px;letter-spacing:.08em;color:var(--ink-3);font-variant-numeric:tabular-nums;transition:color .2s ease}
+.tab-title{font-size:18px;font-weight:500;letter-spacing:-.015em;color:var(--ink-3);transition:color .2s ease}
+.tab:hover .tab-title{color:var(--ink-2)}
+.tab[aria-selected="true"] .tab-title{color:var(--ink)}
+.tab[aria-selected="true"] .tab-num{color:var(--brand-ink)}
+.tab-body{
+  display:block;max-height:0;opacity:0;overflow:hidden;
+  margin-left:30px;font-size:13.5px;line-height:1.72;color:var(--ink-2);
+  transition:max-height .4s var(--ease),opacity .3s ease,margin-top .3s ease;
+}
+.tab[aria-selected="true"] .tab-body{max-height:120px;opacity:1;margin-top:8px}
+.theme-toggle{
+  display:inline-flex;gap:2px;margin-top:26px;padding:3px;
+  border:1px solid var(--line);border-radius:999px;background:var(--surface-2);
+}
+.theme-toggle button{
+  padding:5px 14px;border-radius:999px;font-size:12.5px;color:var(--ink-3);
+  transition:background-color .2s ease,color .2s ease,box-shadow .2s ease;
+}
+.theme-toggle button[aria-pressed="true"]{
+  background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(20,22,26,.08),0 0 0 1px var(--line-soft);
+}
+.viewer{
+  position:relative;border-radius:13px;overflow:hidden;background:var(--surface);
+  box-shadow:var(--shadow-win);aspect-ratio:2200/1366;
+}
+.viewer img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  opacity:0;transition:opacity .45s ease;
+}
+.viewer img.is-active{opacity:1}
+
+/* ── Review ────────────────────────────────────────────────── */
+.review-figure{
+  margin:64px 0 0;border-radius:13px;overflow:hidden;background:var(--surface);
+  box-shadow:var(--shadow-win);
+}
+.review-figure img{width:100%;height:auto}
+.points{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:40px;
+  margin-top:56px;padding-top:32px;border-top:1px solid var(--line);
+}
+.point h3{margin:0 0 8px;font-size:15.5px;font-weight:500;letter-spacing:-.01em}
+.point p{margin:0;font-size:14px;line-height:1.72;color:var(--ink-2)}
+.point kbd{
+  font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;
+  padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
+  color:var(--ink-2);white-space:nowrap;
+}
+
+/* ── Quiet ─────────────────────────────────────────────────── */
+.quiet{background:var(--surface);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+.quiet-grid{display:grid;grid-template-columns:1fr .92fr;gap:96px;align-items:center;margin-top:64px}
+.quiet-item{padding:26px 0;border-top:1px solid var(--line-soft)}
+.quiet-item:first-child{border-top:0;padding-top:0}
+.quiet-item h3{margin:0 0 8px;font-size:19px;font-weight:500;letter-spacing:-.018em}
+.quiet-item h3 strong{font-weight:600}
+.quiet-item p{margin:0;font-size:14.5px;line-height:1.75;color:var(--ink-2);max-width:420px}
+.quiet-figure{border-radius:13px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow-win)}
+.quiet-figure img{width:100%;height:auto}
+
+/* ── Download ──────────────────────────────────────────────── */
+.download{background:var(--dark);color:var(--on-dark);padding:140px 0}
+.download .kicker{color:#FFB868}
+.download h2{color:var(--on-dark)}
+.download .lead{color:var(--on-dark-2)}
+.plats{margin-top:64px;border-top:1px solid var(--line-dark)}
+.plat{
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;
+  padding:26px 0;border-bottom:1px solid var(--line-dark);
+}
+.plat-name{font-size:20px;font-weight:500;letter-spacing:-.015em;color:var(--on-dark);display:flex;align-items:center;gap:10px}
+.plat-name svg{width:17px;height:17px;fill:currentColor;opacity:.72}
+.plat-spec{margin-top:7px;font-size:13px;line-height:1.6;color:var(--on-dark-2)}
+.plat-spec span+span::before{content:"·";margin:0 8px;color:var(--on-dark-3)}
+.badge{
+  font-size:12px;padding:6px 13px;border:1px solid rgba(233,231,223,.22);
+  border-radius:999px;color:var(--on-dark-2);white-space:nowrap;
+}
+.dl-cta{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:44px}
+.btn-brand{background:var(--brand);color:#16181A}
+.btn-brand:hover{background:#ff9a37;transform:translateY(-1px)}
+.btn-ghost{border:1px solid rgba(233,231,223,.24);color:var(--on-dark)}
+.btn-ghost:hover{border-color:rgba(233,231,223,.44);transform:translateY(-1px)}
+.dl-note{margin:22px 0 0;font-size:12.5px;line-height:1.7;color:var(--on-dark-3)}
+
+/* ── Footer ────────────────────────────────────────────────── */
+.footer{padding:56px 0 64px}
+.footer-inner{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.footer-inner img{height:19px;width:auto;opacity:.9}
+.footer-links{margin-left:auto;display:flex;gap:24px;font-size:12.5px;color:var(--ink-3)}
+.footer-links a:hover{color:var(--ink)}
+.footer-note{width:100%;margin-top:26px;padding-top:22px;border-top:1px solid var(--line-soft);
+  display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)}
+.footer-note span:last-child{margin-left:auto}
+
+/* ── Reveal ────────────────────────────────────────────────── */
+.has-js .reveal{opacity:0;transform:translateY(16px)}
+.has-js .reveal.in{opacity:1;transform:none;transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.has-js .reveal.d1{transition-delay:.08s}
+.has-js .reveal.d2{transition-delay:.16s}
+.has-js .reveal.d3{transition-delay:.24s}
+
+.view-desc{display:none}
+
+/* ── Responsive ────────────────────────────────────────────── */
+@media (max-width:1020px){
+  .views-grid{grid-template-columns:1fr;gap:36px}
+  .tabs{flex-direction:row;width:100%;overflow-x:auto;gap:8px;padding-bottom:2px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;width:auto;border:1px solid var(--line-soft);padding:7px 16px;border-radius:999px;background:var(--surface-2)}
+  .tab:last-of-type{border-bottom:1px solid var(--line-soft)}
+  .tab-head{gap:8px}
+  .tab-num{display:none}
+  .tab-title{font-size:14px;white-space:nowrap;color:var(--ink-3)}
+  .tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink)}
+  .tab[aria-selected="true"] .tab-title{color:#fff}
+  .tab-body{display:none}
+  .view-desc{display:block;margin:16px 0 0;font-size:14px;line-height:1.72;color:var(--ink-2)}
+  .theme-toggle{margin-top:20px}
+  .quiet-grid{grid-template-columns:1fr;gap:48px}
+}
+@media (max-width:860px){
+  :root{--pad:24px}
+  .hero{padding-top:88px}
+  .section{padding:104px 0}
+  .download{padding:104px 0}
+  .stats{grid-template-columns:repeat(2,1fr);margin-top:52px}
+  .stat{padding:28px 20px 0 0}
+  .stat:nth-child(odd){border-left:0;padding-left:0}
+  .stat:nth-child(even){border-left:1px solid var(--line-soft);padding-left:24px}
+  .stat:nth-child(n+3){margin-top:28px;border-top:1px solid var(--line-soft);padding-top:24px}
+  .points{grid-template-columns:1fr;gap:24px}
+  .nav-links{display:none}
+  .hero-figure{margin-top:52px;border-radius:10px}
+  .review-figure{margin-top:44px;border-radius:10px}
+}
+@media (max-width:560px){
+  h1{font-size:clamp(34px,9.4vw,44px);letter-spacing:-.028em}
+  .hero-sub{font-size:16px}
+  .hero-cta{gap:14px}
+  .btn{height:46px;padding:0 22px}
+  .plat{grid-template-columns:1fr;gap:12px}
+  .badge{justify-self:start}
+  .footer-links{margin-left:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.001ms!important;animation-duration:.001ms!important}
+  .has-js .reveal{opacity:1;transform:none}
+}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Pumax",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS 14+, Windows 10 21H2+",
+  "description": "一秒启动的本地文件阅读器：代码、文档、配置、diff、图片，一个干净的窗口全部看清。不含 AI，无需登录，默认离线。",
+  "image": "https://fenggit.github.io/pumax-site/assets/img/og-image.png",
+  "url": "https://fenggit.github.io/pumax-site/"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="Pumax 首页">
+      <img src="assets/img/logo-horizontal@2x.png" alt="Pumax" width="72" height="23">
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#speed">速度</a>
+      <a href="#views">一个窗口</a>
+      <a href="#review">审阅</a>
+      <a href="#download">下载</a>
+    </nav>
+    <a class="nav-gh" href="https://github.com/fenggit/pumax-site" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="wrap">
+      <span class="chip"><i aria-hidden="true"></i>v1.0 制作中 · 即将发布</span>
+      <h1><span class="line">快得不像编辑器，</span><span class="line">美得不像工具。</span></h1>
+      <p class="hero-sub">一秒启动，打开就能读完。代码、文档、配置、diff、图片，都在这一个干净的窗口里。</p>
+      <div class="hero-cta">
+        <a class="btn btn-solid" href="#download">查看下载</a>
+        <a class="btn-link" href="#speed">看看它有多快 <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="hero-meta">macOS 14+ · Windows 10 21H2+ · 安装包 &lt; 30 MB</p>
+    </div>
+    <div class="wrap">
+      <figure class="hero-figure reveal">
+        <img src="assets/shots/doc-light.webp" width="2200" height="1366" alt="Pumax 阅读视图：左侧文件树，右侧渲染好的 Markdown 文档与目录" fetchpriority="high">
+      </figure>
+    </div>
+  </section>
+
+  <!-- Speed -->
+  <section class="section" id="speed">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">速度</span>
+        <h2>为了看 40 秒的改动，<br>不该先等一个 IDE 醒来。</h2>
+        <p class="lead">Pumax 把「读清楚」从臃肿的编辑器里剥出来：没有插件宿主，没有索引服务，没有启动时的欢迎屏。<em>点开，就是内容。</em></p>
+      </div>
+      <div class="stats reveal">
+        <div class="stat">
+          <div class="stat-num">1.0<small>s</small></div>
+          <div class="stat-label">冷启动到可输入<br>macOS · M 系列芯片</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">200<small>ms</small></div>
+          <div class="stat-label">打开单个文件<br>不建全量索引</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">10<small>ms</small></div>
+          <div class="stat-label">输入延迟 P95<br>十万字符文档中段</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">30<small>MB</small></div>
+          <div class="stat-label">安装包上限<br>单平台，含渲染层</div>
+        </div>
+      </div>
+      <p class="footnote reveal">以上为 v1.0 设计目标：macOS &lt;1.0s、Windows &lt;1.2s（x64，含 Defender 实时扫描），各取冷启动 5 次中位数。</p>
+    </div>
+  </section>
+
+  <!-- Views -->
+  <section class="section" id="views">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">一个窗口</span>
+        <h2>五类内容，<br>一套排版语言。</h2>
+        <p class="lead">不用为每种格式换一个工具。同一个阅读面、同一把尺子、同一种安静。</p>
+      </div>
+
+      <div class="views-grid">
+        <div class="reveal">
+          <div class="tabs" role="tablist" aria-label="内容类型">
+            <button class="tab" role="tab" id="tab-doc" aria-selected="true" aria-controls="viewer" data-view="doc">
+              <span class="tab-head"><span class="tab-num">01</span><span class="tab-title">文档</span></span>
+              <span class="tab-body">Markdown 行内渲染：标题、表格、引用、代码块都是排版好的样子。40 字行宽，读到眼睛不累。</span>
+            </button>
+            <button class="tab" role="tab" id="tab-code" aria-selected="false" aria-controls="viewer" data-view="code" tabindex="-1">
+              <span class="tab-head"><span class="tab-num">02</span><span class="tab-title">代码</span></span>
+              <span class="tab-body">47 种语言着色，低饱和、不抢注意力。五万文件的仓库侧栏 800ms 内可用，点开即看。</span>
+            </button>
+            <button class="tab" role="tab" id="tab-config" aria-selected="false" aria-controls="viewer" data-view="config" tabindex="-1">
+              <span class="tab-head"><span class="tab-num">03</span><span class="tab-title">配置</span></span>
+              <span class="tab-body">JSON / YAML / TOML / XML / INI / ENV 六类结构格式：折叠树看清层级，键值表读准字段。</span>
+            </button>
+            <button class="tab" role="tab" id="tab-image" aria-selected="false" aria-controls="viewer" data-view="image" tabindex="-1">
+              <span class="tab-head"><span class="tab-num">04</span><span class="tab-title">图片</span></span>
+              <span class="tab-body">12 种格式按原比例打开，10%–400% 缩放，透明底用棋盘格，状态栏写明像素与体积。</span>
+            </button>
+            <button class="tab" role="tab" id="tab-diff" aria-selected="false" aria-controls="viewer" data-view="diff" tabindex="-1">
+              <span class="tab-head"><span class="tab-num">05</span><span class="tab-title">变更</span></span>
+              <span class="tab-body">单栏与双栏一键切换，词级高亮说清改了什么，行内批注挂在它指的那一行上。</span>
+            </button>
+          </div>
+          <p class="view-desc" id="viewDesc"></p>
+          <div class="theme-toggle" role="group" aria-label="预览主题">
+            <button data-theme="light" aria-pressed="true">浅色</button>
+            <button data-theme="dark" aria-pressed="false">深色</button>
+          </div>
+        </div>
+
+        <div class="viewer reveal d1" id="viewer" role="tabpanel" aria-labelledby="tab-doc">
+          <img src="assets/shots/doc-light.webp"     alt="文档阅读视图"        class="is-active" data-view="doc"    data-theme="light">
+          <img src="assets/shots/doc-dark.webp"      alt="文档阅读视图 · 深色" data-view="doc"    data-theme="dark" loading="lazy">
+          <img src="assets/shots/code-light.webp"    alt="代码阅读视图"        data-view="code"   data-theme="light" loading="lazy">
+          <img src="assets/shots/code-dark.webp"     alt="代码阅读视图 · 深色" data-view="code"   data-theme="dark" loading="lazy">
+          <img src="assets/shots/config-light.webp"  alt="YAML 结构树视图"     data-view="config" data-theme="light" loading="lazy">
+          <img src="assets/shots/config-dark.webp"   alt="YAML 结构树视图 · 深色" data-view="config" data-theme="dark" loading="lazy">
+          <img src="assets/shots/image-light.webp"   alt="图片查看视图"        data-view="image"  data-theme="light" loading="lazy">
+          <img src="assets/shots/image-dark.webp"    alt="图片查看视图 · 深色" data-view="image"  data-theme="dark" loading="lazy">
+          <img src="assets/shots/diff-light.webp"    alt="分栏变更审查视图"    data-view="diff"   data-theme="light" loading="lazy">
+          <img src="assets/shots/diff-dark.webp"     alt="分栏变更审查视图 · 深色" data-view="diff" data-theme="dark" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Review -->
+  <section class="section" id="review">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">审阅</span>
+        <h2>先看一次变更，<br>再看代码与说明。</h2>
+        <p class="lead">改动按风险排序：鉴权、迁移、配置类的文件自动提到前三位。你要做的只是从上往下读。</p>
+      </div>
+      <figure class="review-figure reveal">
+        <img src="assets/shots/diff-light.webp" width="2200" height="1366" alt="Pumax 分栏变更审查：原始文件与修改后并排对照，行内批注挂在 L42–L44" loading="lazy">
+      </figure>
+      <div class="points reveal">
+        <div class="point">
+          <h3>单栏 / 双栏，一键切换</h3>
+          <p><kbd>⌥⌘D</kbd> 切换对照方式，滚动位置不错乱；选择按文件记住，下次还是这样看。</p>
+        </div>
+        <div class="point">
+          <h3>批注挂在那一行上</h3>
+          <p>一行能批，<kbd>L42–L48</kbd> 这样的连续段也能批。换个文件再回来，批注还在原处。</p>
+        </div>
+        <div class="point">
+          <h3>审阅记录，原地成文</h3>
+          <p>读完直接生成可编辑的 Markdown：要改什么、跳过了什么。复制出去的就是屏幕上那段。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quiet -->
+  <section class="section quiet" id="quiet">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">不打扰</span>
+        <h2>没有 AI，没有账号，<br>也没有下一个弹窗。</h2>
+      </div>
+      <div class="quiet-grid">
+        <div class="reveal">
+          <div class="quiet-item">
+            <h3>不含 <strong>AI</strong></h3>
+            <p>没有补全、没有对话侧栏、没有「帮你写」。它只负责把已经写下的东西看清楚。</p>
+          </div>
+          <div class="quiet-item">
+            <h3>无需<strong>登录</strong></h3>
+            <p>装完双击就能用。无向导、无隐私弹窗、无更新提醒，菜单里连「检查更新」都没有。</p>
+          </div>
+          <div class="quiet-item">
+            <h3>默认<strong>离线</strong></h3>
+            <p>除你主动克隆仓库外，不发起任何网络请求。断网时，所有阅读与审阅功能照常。</p>
+          </div>
+        </div>
+        <figure class="quiet-figure reveal d1">
+          <img src="assets/shots/start.webp" width="2200" height="1366" alt="Pumax 启动页：打开、新建文件、克隆仓库三个入口，无登录、无向导" loading="lazy">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download -->
+  <section class="download" id="download">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">下载</span>
+        <h2>装进你的 Mac 和 PC。</h2>
+        <p class="lead">v1.0 正在制作中。发布后提供双平台的签名安装包与 SHA-256 校验值。</p>
+      </div>
+
+      <div class="plats reveal">
+        <div class="plat">
+          <div>
+            <div class="plat-name">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.18 8.44c.02-1.6 1.31-2.37 1.37-2.41-.75-1.1-1.92-1.25-2.34-1.27-.99-.1-1.94.58-2.44.58-.5 0-1.27-.57-2.09-.55-1.07.02-2.06.62-2.61 1.58-1.12 1.94-.29 4.8.8 6.37.53.77 1.16 1.63 1.99 1.6.8-.03 1.1-.52 2.06-.52.97 0 1.24.52 2.08.5.86-.01 1.4-.78 1.93-1.55.61-.89.86-1.75.87-1.8-.02-.01-1.67-.64-1.62-2.53ZM9.54 3.6c.44-.53.74-1.27.66-2.01-.64.03-1.41.43-1.87.96-.41.47-.77 1.23-.67 1.95.71.06 1.44-.36 1.88-.9Z"/></svg>
+              macOS
+            </div>
+            <div class="plat-spec"><span>14 Sonoma 及以上</span><span>Apple 芯片与 Intel</span><span>.dmg</span><span>已签名并公证</span></div>
+          </div>
+          <span class="badge">即将发布</span>
+        </div>
+        <div class="plat">
+          <div>
+            <div class="plat-name">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 2.6 6.5 1.7v6H0V2.6Zm7.4-1 8.6-1.2v7.3H7.4V1.6ZM0 8.6h6.5v6L0 13.7V8.6Zm7.4 0H16v7.3l-8.6-1.2V8.6Z"/></svg>
+              Windows
+            </div>
+            <div class="plat-spec"><span>10 21H2 及以上 / 11</span><span>x64</span><span>.exe / .msi</span><span>代码签名</span></div>
+          </div>
+          <span class="badge">即将发布</span>
+        </div>
+      </div>
+
+      <div class="dl-cta reveal">
+        <a class="btn btn-brand" href="https://github.com/fenggit/pumax-site" target="_blank" rel="noopener">在 GitHub 关注发布</a>
+        <a class="btn btn-ghost" href="#top">回到顶部</a>
+      </div>
+      <p class="dl-note">安装包小于 30 MB；安装不需要账号，首次打开不联网。macOS 版本通过 Gatekeeper，Windows 安装器显示已签名的发布者。</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <img src="assets/img/logo-horizontal@2x.png" alt="Pumax" width="60" height="19">
+    <div class="footer-links">
+      <a href="https://github.com/fenggit/pumax-site" target="_blank" rel="noopener">GitHub</a>
+      <a href="#views">功能</a>
+      <a href="#download">下载</a>
+    </div>
+    <div class="footer-note">
+      <span>© <span id="year">2026</span> Pumax</span>
+      <span>蓄力那一瞬，不是奔跑那一瞬。</span>
+      <span id="ver">v1.0 · 制作中</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var nav = document.getElementById('nav');
+  var onScroll = function(){ nav.classList.toggle('is-scrolled', window.scrollY > 8); };
+  onScroll();
+  addEventListener('scroll', onScroll, {passive:true});
+
+  // Reveal
+  var els = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {rootMargin:'0px 0px -8% 0px', threshold:0.08});
+    els.forEach(function(el){ io.observe(el); });
+  } else {
+    els.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  // Views gallery
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var imgs = Array.prototype.slice.call(document.querySelectorAll('.viewer img'));
+  var viewer = document.getElementById('viewer');
+  var viewDesc = document.getElementById('viewDesc');
+  var themeBtns = Array.prototype.slice.call(document.querySelectorAll('.theme-toggle button'));
+  var state = {view:'doc', theme:'light'};
+
+  function render(){
+    imgs.forEach(function(img){
+      var on = img.dataset.view === state.view && img.dataset.theme === state.theme;
+      img.classList.toggle('is-active', on);
+    });
+    tabs.forEach(function(t){
+      var on = t.dataset.view === state.view;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    themeBtns.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.theme === state.theme ? 'true' : 'false'); });
+    viewer.setAttribute('aria-labelledby', 'tab-' + state.view);
+    var active = tabs.filter(function(t){ return t.dataset.view === state.view; })[0];
+    if (active && viewDesc) viewDesc.textContent = active.querySelector('.tab-body').textContent;
+  }
+
+  tabs.forEach(function(t, i){
+    t.addEventListener('click', function(){ state.view = t.dataset.view; render(); });
+    t.addEventListener('keydown', function(e){
+      var next = null;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = tabs[(i+1) % tabs.length];
+      if (e.key === 'ArrowUp'   || e.key === 'ArrowLeft')  next = tabs[(i-1+tabs.length) % tabs.length];
+      if (next) { e.preventDefault(); next.focus(); state.view = next.dataset.view; render(); }
+    });
+  });
+  themeBtns.forEach(function(b){
+    b.addEventListener('click', function(){ state.theme = b.dataset.theme; render(); });
+  });
+  render();
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
